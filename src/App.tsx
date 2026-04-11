@@ -42,7 +42,11 @@ export default function App() {
     
     if (error) {
       console.error('Error fetching items:', error);
-      setError('Failed to fetch items. Please check if the table exists in Supabase.');
+      if (error.code === '42P01') { // PostgreSQL undefined_table error
+        setError('DATABASE_MISSING');
+      } else {
+        setError('Failed to fetch items. Please check your connection.');
+      }
     } else {
       setItems(data || []);
       setError(null);
@@ -268,21 +272,54 @@ export default function App() {
       <main className="max-w-2xl mx-auto px-4 space-y-6">
         {error && (
           <motion.div
-            initial={{ opacity: 0, y: -10 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="p-4 bg-red-50 border border-red-100 rounded-xl flex items-start gap-3 text-red-600 text-sm"
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            className={`p-6 rounded-2xl border ${
+              error === 'DATABASE_MISSING' 
+                ? 'bg-violet-50 border-violet-100 text-violet-900' 
+                : 'bg-red-50 border-red-100 text-red-600'
+            } flex flex-col gap-4 shadow-sm`}
           >
-            <AlertCircle className="flex-shrink-0 mt-0.5" size={18} />
-            <div className="flex-1">
-              <p className="font-bold">Database Error</p>
-              <p>{error}</p>
+            <div className="flex items-start gap-3">
+              <AlertCircle className="flex-shrink-0 mt-0.5" size={20} />
+              <div className="flex-1">
+                <p className="font-bold text-lg">
+                  {error === 'DATABASE_MISSING' ? 'Database Not Initialized' : 'Something went wrong'}
+                </p>
+                <p className="text-sm opacity-90 mt-1 leading-relaxed">
+                  {error === 'DATABASE_MISSING' 
+                    ? "Your database tables haven't been created yet. This is why you can't see or save items." 
+                    : error}
+                </p>
+              </div>
+            </div>
+
+            {error === 'DATABASE_MISSING' && (
+              <div className="bg-white/50 rounded-xl p-4 space-y-3">
+                <p className="text-xs font-bold uppercase tracking-wider text-violet-600">Quick Fix Steps:</p>
+                <ol className="text-sm space-y-2 list-decimal list-inside opacity-80">
+                  <li>Go to your Supabase Dashboard</li>
+                  <li>Open the SQL Editor</li>
+                  <li>Paste the SQL script from my latest message</li>
+                  <li>Click "Run"</li>
+                </ol>
+                <button 
+                  onClick={() => window.location.reload()}
+                  className="w-full mt-2 py-2 bg-violet-600 text-white rounded-lg text-sm font-bold shadow-md shadow-violet-600/20 active:scale-95 transition-all"
+                >
+                  I've run the SQL - Refresh
+                </button>
+              </div>
+            )}
+
+            {error !== 'DATABASE_MISSING' && (
               <button 
                 onClick={() => window.location.reload()}
-                className="mt-2 text-xs font-bold underline uppercase tracking-wider"
+                className="text-xs font-bold underline uppercase tracking-wider self-start"
               >
                 Refresh App
               </button>
-            </div>
+            )}
           </motion.div>
         )}
 
