@@ -16,7 +16,16 @@ export const Auth: React.FC = () => {
 
     try {
       if (isSignUp) {
-        const { error } = await supabase.auth.signUp({ email, password });
+        const { error } = await supabase.auth.signUp({ 
+          email, 
+          password,
+          options: {
+            emailRedirectTo: window.location.origin,
+            data: {
+              display_name: email.split('@')[0], // Default display name from email
+            }
+          }
+        });
         if (error) throw error;
         alert('Check your email for the confirmation link!');
       } else {
